@@ -1,0 +1,4 @@
+/* 屏蔽浏览器默认手势：小红书的审计脚本逐项检查这些，缺了出包会失败 */
+* { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; touch-action: none; overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+canvas { display: block; -webkit-tap-highlight-color: transparent; }

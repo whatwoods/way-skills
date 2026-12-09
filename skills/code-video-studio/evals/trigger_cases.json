@@ -1,0 +1,43 @@
+{
+  "should_trigger": [
+    {
+      "text": "给我的赛车游戏做一支 30 秒宣传片，画面都用实机画面。",
+      "family": "game_trailer"
+    },
+    {
+      "text": "用这个流体模拟做一期讲解视频，我来写旁白，你负责拍画面、加标注、出片。",
+      "family": "narrated_explainer"
+    },
+    {
+      "text": "把这个网页应用的操作流程录成演示视频，配字幕。",
+      "family": "app_demo"
+    },
+    {
+      "text": "用代码画一段动画讲清楚光线追踪的原理。",
+      "family": "code_drawn_animation"
+    },
+    {
+      "text": "给这期游戏视频出几张 4:3 封面。",
+      "family": "covers"
+    }
+  ],
+  "should_not_trigger": [
+    {
+      "text": "自主创作一部 3 分钟的实验短片，用 Seedance 生成镜头。",
+      "family": "generated_film"
+    },
+    {
+      "text": "把我手机拍的素材剪成 30 秒，加字幕。",
+      "family": "edit_only"
+    },
+    {
+      "text": "帮我把游戏打包成小工具 zip。",
+      "family": "packaging",
+      "near_neighbor": "way-minitool-zip-builder"
+    },
+    {
+      "text": "用 MJ 做四张游戏海报。",
+      "family": "image_only"
+    }
+  ]
+}

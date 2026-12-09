@@ -1,0 +1,119 @@
+/* 作者页样式：类名都带 ap- 前缀，不依赖游戏的 CSS 变量。Chrome 61 基线：不用 flex gap、max()，间距用外边距，顶部留白由 JS 按宿主按钮算。 */
+.ap-root {
+  --ap-ink: #2f3742;
+  --ap-soft: #7b8794;
+  --ap-line: #e3e8ee;
+  --ap-accent: #ff2e4d;
+  position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 2147483000;
+  display: flex; flex-direction: column; align-items: center;
+  padding: 12px 14px;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 12px);
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+  box-sizing: border-box;
+  background: rgba(24, 28, 36, 0.42);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+  color: var(--ap-ink);
+  -webkit-tap-highlight-color: transparent;
+  animation: ap-in 0.2s ease-out;
+}
+.ap-root *, .ap-root *::before, .ap-root *::after { box-sizing: border-box; }
+.ap-root.ap-has-arrow { padding-top: calc(env(safe-area-inset-top, 0px) + 64px); }
+.ap-root.ap-leaving { animation: ap-out 0.18s ease-in forwards; }
+@keyframes ap-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ap-out { to { opacity: 0; } }
+
+.ap-panel {
+  display: flex; flex-direction: column;
+  width: 100%; max-width: 420px; min-height: 0; flex: 1 1 auto;
+  overflow: hidden; border-radius: 20px; background: #fff;
+  box-shadow: 0 12px 40px rgba(20, 24, 32, 0.22);
+  animation: ap-rise 0.26s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+@keyframes ap-rise { from { transform: translateY(16px) scale(0.98); } to { transform: none; } }
+
+.ap-head { position: relative; flex: 0 0 auto; padding: 0 16px 10px; border-bottom: 1px solid var(--ap-line); }
+.ap-banner { height: 96px; margin: 0 -16px; background: #fbe7b5 center / cover no-repeat; }
+.ap-avatar {
+  position: absolute; left: 14px; top: 80px; width: 60px; height: 60px;
+  border: 3px solid #fff; border-radius: 50%; background: #fbe7b5; object-fit: cover;
+}
+.ap-info { display: flex; flex-direction: column; min-height: 30px; margin: 6px 0 0 72px; }
+.ap-name { font-size: 17px; line-height: 1.25; }
+.ap-id { margin-top: 1px; font-size: 11px; color: var(--ap-soft); }
+.ap-bio { margin: 8px 0 0; font-size: 13px; line-height: 1.5; white-space: pre-line; }
+.ap-follow { margin: 4px 0 0; font-size: 13px; font-weight: 600; color: var(--ap-accent); }
+.ap-has-arrow .ap-follow-hint { display: none; }
+.ap-follow-box { position: absolute; right: 14px; top: 104px; }
+.ap-follow-btn {
+  height: 30px; margin: 0; padding: 0 16px; border: 0; border-radius: 15px;
+  background: var(--ap-accent); color: #fff; font: inherit; font-size: 13px; font-weight: 700;
+  box-shadow: 0 3px 8px rgba(255, 46, 77, 0.3);
+}
+.ap-follow-btn.ap-followed { background: #eef1f4; color: var(--ap-soft); box-shadow: none; }
+
+.ap-list {
+  flex: 1 1 auto; min-height: 60px; padding: 12px 12px 0;
+  overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y;
+}
+.ap-list:focus { outline: none; }
+.ap-shelf-head { display: flex; align-items: baseline; margin: 6px 4px 8px; }
+.ap-shelf-head:first-child { margin-top: 2px; }
+.ap-shelf-name { font-size: 15px; }
+.ap-shelf-count { margin-left: 6px; font-size: 12px; font-weight: 600; color: var(--ap-soft); }
+.ap-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-gap: 12px 8px; margin-bottom: 18px; }
+.ap-card { display: flex; flex-direction: column; min-width: 0; }
+button.ap-card {
+  margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left;
+  -webkit-appearance: none; appearance: none; -webkit-tap-highlight-color: transparent;
+}
+.ap-card-link { cursor: pointer; transition: transform 120ms ease, opacity 120ms ease; }
+.ap-card-link:active { transform: scale(0.96); }
+.ap-card-link:focus { outline: none; }
+.ap-opening { opacity: 0.55; }
+.ap-cover {
+  position: relative; height: 0; padding-top: 133.333%; overflow: hidden;
+  border-radius: 10px; background: var(--ap-line);
+  box-shadow: 0 4px 10px rgba(20, 24, 32, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+.ap-cover-img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+.ap-cover-icon { left: 18%; top: 28%; width: 64%; height: auto; border-radius: 14px; }
+.ap-new {
+  /* 封面顶部大多印着标题，角标放左下角。 */
+  position: absolute; left: 0; bottom: 8px; padding: 0 7px 0 6px; border-radius: 0 9px 9px 0;
+  background: var(--ap-accent); color: #fff; font-size: 10px; font-weight: 700; line-height: 18px;
+  box-shadow: 0 2px 6px rgba(255, 46, 77, 0.35);
+}
+.ap-card-name { margin-top: 7px; overflow: hidden; font-size: 13px; line-height: 1.3; white-space: nowrap; text-overflow: ellipsis; }
+.ap-card-intro {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  margin-top: 2px; font-size: 11px; line-height: 1.4; color: var(--ap-soft);
+}
+
+.ap-actions { display: flex; flex: 0 0 auto; padding: 10px 12px 12px; border-top: 1px solid var(--ap-line); }
+.ap-btn {
+  flex: 1 1 0; min-width: 0; height: 42px; margin: 0; padding: 0 8px;
+  border: 0; border-radius: 22px; background: #eef1f4; color: var(--ap-ink);
+  font-family: inherit; font-size: 15px; font-weight: 600; line-height: 42px; white-space: nowrap; cursor: pointer;
+}
+.ap-btn + .ap-btn { margin-left: 10px; }
+.ap-btn-primary { background: var(--ap-accent); color: #fff; }
+.ap-btn:active { transform: scale(0.97); }
+.ap-btn:disabled { opacity: 0.6; }
+
+/* 指向宿主「更多」按钮的箭头：left 是按钮中线，靠右时文字向左展开。 */
+.ap-arrow { position: absolute; width: 0; height: 0; pointer-events: none; }
+.ap-arrow::before {
+  content: ""; position: absolute; left: -9px; top: 0; width: 0; height: 0;
+  border: 9px solid transparent; border-top: 0; border-bottom: 12px solid #fff;
+  animation: ap-bob 1.2s ease-in-out infinite;
+}
+.ap-arrow-text {
+  position: absolute; right: -24px; top: 12px; padding: 6px 12px; border-radius: 14px;
+  background: #fff; color: var(--ap-accent); font-size: 13px; font-weight: 700; white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(20, 24, 32, 0.18);
+  animation: ap-bob 1.2s ease-in-out infinite;
+}
+@keyframes ap-bob { 50% { transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) {
+  .ap-root, .ap-panel, .ap-arrow::before, .ap-arrow-text { animation: none; }
+}

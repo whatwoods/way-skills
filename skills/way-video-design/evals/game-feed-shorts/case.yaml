@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: game-feed-shorts
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  给出几条信息流短片，每条只领一个卖点；每条写明借的现成视频格式和打破点；
+  开头 2 秒抛问题、不报游戏名；段落用转折和因果推进而不是罗列功能；每条有转发句；
+  机制都出自卖点清单，画面全用实机。

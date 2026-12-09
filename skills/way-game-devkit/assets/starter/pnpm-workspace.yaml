@@ -1,0 +1,3 @@
+# pnpm 11 默认不跑依赖的安装脚本，esbuild 不放行的话 pnpm run 任何脚本都会失败
+allowBuilds:
+  esbuild: true

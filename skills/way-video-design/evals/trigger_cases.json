@@ -1,0 +1,75 @@
+{
+  "should_trigger": [
+    {
+      "text": "下周想发一条讲 Claude 新功能的竖屏短视频，帮我想想怎么开头才不会被划走。",
+      "family": "hook"
+    },
+    {
+      "text": "这条视频播放才两百多，2 秒跳出 70%，帮我看看问题出在哪。",
+      "family": "postmortem"
+    },
+    {
+      "text": "给好雨时节做几条抖音推广视频，想想拍什么。",
+      "family": "game_promo"
+    },
+    {
+      "text": "这是口播初稿，帮我改得更抓人一点，别像念 PPT。",
+      "family": "script_review"
+    },
+    {
+      "text": "我有个短片点子：灶王爷被糖瓜粘住了嘴，帮我先把策划做出来再说。",
+      "family": "film_idea"
+    },
+    {
+      "text": "黎曼猜想之后下一期长片选什么题，怎么讲才有人看完？",
+      "family": "long_form_topic"
+    },
+    {
+      "text": "帮我把这几个卖点排成一条 30 秒宣传片的结构。",
+      "family": "structure",
+      "near_neighbor": "code-video-studio"
+    },
+    {
+      "text": "这版发布文案和标题行不行？想让人愿意转发。",
+      "family": "share_copy"
+    }
+  ],
+  "should_not_trigger": [
+    {
+      "text": "旁白定稿了，帮我跑 whisper 对齐，出 timeline.json。",
+      "family": "alignment",
+      "near_neighbor": "code-video-studio"
+    },
+    {
+      "text": "用 Seedance 把 R3 这个镜头重新生成一条。",
+      "family": "generation"
+    },
+    {
+      "text": "给这期视频出三张 4:3 封面。",
+      "family": "covers",
+      "near_neighbor": "code-video-studio"
+    },
+    {
+      "text": "这段对白太直白了，帮我改出潜台词。",
+      "family": "dialogue"
+    },
+    {
+      "text": "帮我写好雨时节新地图的 GDD 章节。",
+      "family": "game_design",
+      "near_neighbor": "way-game-design"
+    },
+    {
+      "text": "成片响度 −17 LUFS，帮我混到 −14。",
+      "family": "mix"
+    },
+    {
+      "text": "这个短片的主角太扁平，帮我加点层次和内在矛盾。",
+      "family": "character"
+    },
+    {
+      "text": "按定稿的镜头表把实机素材剪成成片。",
+      "family": "edit",
+      "near_neighbor": "code-video-studio"
+    }
+  ]
+}

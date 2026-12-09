@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: diagnose-explainer-script
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  指出开头是新闻式铺垫、观众相关的问题到第三句才出现，并把问题提到第一句；
+  引原句指出中段用「而且」「更狠的是」「外面还挂了个」串成了列表，改成「但是 / 所以」的因果链；
+  修改稿只用事实清单里的事实，「通常只能」三到五个、15.7 和 29.5 分钟是最慢那批任务的耗时；
+  给出一句话复述或转发句。

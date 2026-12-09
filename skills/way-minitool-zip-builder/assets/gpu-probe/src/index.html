@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>3D 探针</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="top">
+    <h1>3D 探针</h1>
+    <div id="pills">
+      <span class="pill" id="p-gl2">WebGL 2</span>
+      <span class="pill" id="p-float">浮点渲染</span>
+      <span class="pill" id="p-gpu">WebGPU</span>
+      <span class="pill" id="p-worker">Worker</span>
+    </div>
+  </div>
+  <main id="out"><p id="wait">检测中</p></main>
+  <div id="bar">
+    <button id="b-bench" type="button" disabled>跑分</button>
+    <button id="b-gyro" type="button" disabled>陀螺仪</button>
+    <button id="b-save" type="button" disabled>存图</button>
+  </div>
+  <div id="stage">
+    <canvas id="bench"></canvas>
+    <div id="stage-label"></div>
+  </div>
+  <!--extra-->
+  <script src="./main.js"></script>
+</body>
+</html>
