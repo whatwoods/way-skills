@@ -117,3 +117,14 @@ button.ap-card {
 @media (prefers-reduced-motion: reduce) {
   .ap-root, .ap-panel, .ap-arrow::before, .ap-arrow-text { animation: none; }
 }
+
+/* 横屏（open 传 wide）：竖排的头部会把高度吃光，改成左栏头部 + 按钮、右边作品墙。Chrome 57+ 的 grid，不用 gap。 */
+.ap-wide .ap-panel {
+  display: grid; max-width: 860px;
+  grid-template-columns: 280px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto;
+}
+.ap-wide .ap-head { grid-column: 1; grid-row: 1; min-height: 0; overflow: hidden; border-bottom: 0; border-right: 1px solid var(--ap-line); }
+.ap-wide .ap-follow-box { position: static; margin-top: 12px; }
+.ap-wide .ap-actions { grid-column: 1; grid-row: 2; border-top: 0; border-right: 1px solid var(--ap-line); }
+.ap-wide .ap-list { grid-column: 2; grid-row: 1 / span 2; min-height: 0; }
+.ap-wide .ap-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }

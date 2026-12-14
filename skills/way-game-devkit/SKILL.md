@@ -17,7 +17,7 @@ description: >-
 
 1. 还没有设计文档：先走 `way-game-design`；平台和技术方案还没定：先走 `way-game-stack`。
 2. 把 `assets/starter/` 抄成工程骨架（pnpm + esbuild + TypeScript）：`index.html` 和 `style.css` 已带小红书审计要查的手势屏蔽，`build.mjs` 出 web、debug、xhs、tap、bili 五个产物（bili 自动注入 Toy SDK），`pnpm-workspace.yaml` 放行 esbuild 的安装脚本。`main` 启动时调一次 `gestures.ts` 的 `blockGestures()`。用 vite 的项目照 `build.mjs` 里的 `define` 配。
-3. 把 `assets/platform/` 抄到 `src/platform/`，删掉不发的平台和用不到的能力。见 [platform-layer.md](references/platform-layer.md)。
+3. 把 `assets/platform/` 抄到 `src/platform/`，删掉不发的平台和用不到的能力；小红书要关注作者再抄 `assets/follow-card/`。见 [platform-layer.md](references/platform-layer.md)。
 4. 从 [assets/AGENTS.template.md](assets/AGENTS.template.md) 起项目的 `AGENTS.md`，`CLAUDE.md` 里写一行 `@AGENTS.md`。
 5. 按 [conventions.md](references/conventions.md) 写玩法：模拟层与表现层分开、带种子的随机数、数值集中、带版本的存档、`?debug=1` 与 `window.__game`。
 
@@ -46,11 +46,11 @@ description: >-
 
 `assets/author-page/` 是各游戏共用的作者页：账号介绍、关注提示、按分类分区的封面墙（平台 3:4 封面）、许愿按钮。源只在这里改，项目里的 `vendor/author-page/` 是同步出来的副本，提交进项目仓库，发版前重新同步一次。
 
-- 账号文案（`bio` 里的 `{count}` 同步时换成作品数）、隐藏的作品（`hide`，填 appId）、个别作品的介绍覆盖（`intro: { appId: 文案 }`，默认用平台简介）、分类（`category: { appId: 分类 }`，`categories` 定分区顺序，当前游戏的分类排第一；新作品必须补，漏配归「其他」并警告）改 `profile.json`；最新上线的一款自动带「新作」角标；`works.json` 由脚本生成。
-- 项目接法：`index.html` 引入 `author-page.css`、`author-data.js`、`author-page.js`，入口按钮调 `AuthorPage.open({ base, appId, anchor, top, wish, open })`。`appId` 填本作的，列表里会排除；`AuthorPage.count(appId)` 为 0 时隐藏入口。
-- 组件不直接调平台 API：`anchor` 传胶囊左半（「更多」）的矩形才画箭头，旧容器分不清「更多」就不传；`top` 传宿主按钮下沿；`wish` 传拉起评论区的函数，不支持时不传；`hint` 可覆盖箭头下的提示文字。
+- 账号文案（`bio` 里的 `{count}` 同步时换成作品数）、隐藏的作品（`hide`，填 appId）、个别作品的介绍覆盖（`intro: { appId: 文案 }`，默认用平台简介）、分类（`category: { appId: 分类 }`，`categories` 定分区顺序（现为 赛车、模拟经营、休闲、解谜），当前游戏的分类排第一；新作品必须补，漏配归「其他」并警告）改 `profile.json`；最新上线的一款自动带「新作」角标；`works.json` 由脚本生成。
+- 项目接法：`index.html` 引入 `author-page.css`、`author-data.js`、`author-page.js`，入口按钮调 `AuthorPage.open({ base, appId, top, wide, wish, open, follow })`。`appId` 填本作的，列表里会排除；`AuthorPage.count(appId)` 为 0 时隐藏入口。
+- 组件不直接调平台 API：`anchor` 传胶囊左半（「更多」）的矩形才画箭头，旧容器分不清「更多」就不传；`top` 传宿主按钮下沿；`wish` 默认要接：小红书用 `interactionOpenApi` 拉评论区、草稿「想玩的新游戏：」（会关掉小工具，先存档），平台没有评论区才不传；横屏游戏传 `wide: true`（左栏头部和按钮、右边四列作品墙），整页转 90 度的还要自己给返回的根节点里的 `.ap-list` 接拖动滚动（原生滚动方向不对）；`hint` 可覆盖箭头下的提示文字。
 - 作品跳转：传 `open(work)` 后作品卡片变成按钮，小红书用 `xhs.miniTool.navigateToMiniTool({ appId: work.appId })`（同一作者免费互跳已实测可用，见 way-minitool-zip-builder 的 paid-navigation.md）；方法不存在就不传。`open` 返回 Promise，resolve(false) 时卡片全部退回只能看（10002 不支持、10003 非同一作者），出错提示由游戏自己弹。
-- 关注：**2026-12-06 起 `followAuthor` 直接拉起已经关注不了（方法先留着），关注一律引导用户点胶囊「···」**（见 way-minitool-zip-builder 的 js-api.md）。传 `follow: { status, run, note }` 时，`run` 里做指向胶囊的引导、之后隔几秒查一次 `status`，查到已关注再返回 true；`status` 返回 -1/0/1/2，-1 不能当成已关注。不传 `follow` 时退回 `followHint` 文字提示，配 `anchor` 画箭头。关注奖励由游戏自己在查到已关注后发。横屏、整页转 90 度的游戏可以只用同步来的数据和封面、按本作风格自己画（如 HOTLAP：澜湾的 `src/ui/more.ts`）。出包脚本要把 `vendor/author-page/` 的脚本加进校验列表、图片加进资源列表。
+- 关注：**主推拉起分享面板（share card），面板里能关注；状态要退出重进才更新**（2026-12-10，见 way-minitool-zip-builder 的 js-api.md）。平台层用 `social.follow()` / `followStatus()`（`assets/platform/xhs.ts`），拉面板时配 `assets/follow-card/` 的说明卡。作者页传 `follow: { status, run, note }`：`run` 调 `social.follow()` 加说明卡，结束后提示重进并返回 false；`note` 只在关注真有奖励、作者页上说得清时写（如「关注后重进游戏解锁皮肤」），没有就不传，别为了显得有理由硬写；`status` 返回 -1/0/1/2，-1 不能当成已关注。传了 `follow` 就不画胶囊箭头；只有拉不起面板的老客户端才不传 `follow`、传 `anchor`，退回 `followHint` 文字加箭头指胶囊「···」。关注奖励由游戏自己在查到已关注后发。横屏、整页转 90 度的游戏可以只用同步来的数据和封面、按本作风格自己画（如 HOTLAP：澜湾的 `src/ui/more.ts`）。出包脚本要把 `vendor/author-page/` 的脚本加进校验列表、图片加进资源列表。
 - 只用于小红书版；其他平台对推广自家作品的规则没核对过，不要直接接。
 - 维护：发布前检查。`pack-xhs.mjs` 出包前发现 `vendor/author-page/`（`--author` 可改）就跑 `sync-author-page.mjs --check`：先从平台拉一次作品列表（约 2 秒，拉不到只警告、按本地源比），副本过期就不出包并给出同步命令；自写出包脚本的项目在出包最前面调同一条（如跳吧小球）。副本里的 `VERSION` 是「作品快照日期 · 款数 · 内容摘要」，`--status` 扫 `~/Developer` 下所有副本看谁旧。新作品要在 `profile.json` 补分类，付费附加包这类单独打开没意义的进 `hide`。
 

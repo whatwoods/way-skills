@@ -44,7 +44,7 @@ if (miniTool && typeof miniTool.saveImageToPhotosAlbum === "function") {
 | `startGyroscope / stopGyroscope / onGyroscopeChange / offGyroscopeChange` | 角速度采集和监听 | 9.50 |
 | `addCloudStorage / updateCloudStorage / queryCloudStorage / removeCloudStorage` | 云端用户数据，详见补充参考 | 9.51+、内测、灰度与 appId 白名单；用户已确认开通 |
 | `submitScore / getRankList / getMyRank` | 平台排行榜，详见补充参考 | 9.51+、内测、灰度与 appId 白名单；用户已确认开通；上传须勾选「用户头像昵称授权」 |
-| `followAuthor` / `getFollowStatus` | 拉起关注作者确认 / 查询关注状态 | 9.51（9510）；文档写明已下线，平台 12-02 答复内测用户保留；**12-06 实测 `followAuthor` 已关注不了，暂时改为引导点胶囊「···」**，见下文 |
+| `followAuthor` / `getFollowStatus` | 拉起关注作者确认 / 查询关注状态 | 9.51（9510）；文档写明已下线，平台 12-02 答复内测用户保留；**12-06 实测 `followAuthor` 已关注不了；12-10 用户确认：拉起分享面板（`share` card）可以关注，`getFollowStatus` 能查但要退出重进才更新**，见下文 |
 | `share` | 拉起分享面板，分享小工具卡片或指定图片 | 9.53；仅全屏容器 |
 | `rewardAuthor` | 调起当前小工具的赞赏流程 | 9.53.3（9533）；内测；用户已确认开通 |
 | `setCloseRetentionEnabled` | 设置关闭容器时是否拉起赞赏挽留，须配合赞赏 | 9.53.3（9533）；内测；用户已确认开通 |
@@ -132,6 +132,8 @@ async function getMiniToolForClient(minimumClientVersion, methodNames) {
 | `mediaInfo.image_resources` | `{ url }[]` | 图片，1–18 张；`url` 为 data URI 或本地路径 |
 | `mediaInfo.video_resources` | `{ video_url, cover_url? }` | 单个视频及可选封面 |
 | `mediaInfo.live_photo_resources` | `{ url, video_url }[]` | 实况照片，1–18 组（9.43+）；2026-11-27 前文档写作 `live_photo_sources` |
+
+标题不要写死一句：按场景（战绩、新纪录、排名、晒皮肤、种草……）各备一组随机语料，填好变量后过滤掉超过 20 字的，同一次打开里最近用过的不再选，免得玩家发出满屏同一句（用户 2026-12-10 要求；跳吧小球 `src/share.js` 的 `NOTE_TITLES`）。
 
 ```js
 await window.xhs.miniTool.postNote({
@@ -462,7 +464,17 @@ on/off 不接受 success / fail / complete，不返回 Promise；非法回调同
 
 ## followAuthor / getFollowStatus：关注作者（内测保留）
 
-> **2026-12-06 用户实测：`followAuthor` 直接拉起已经关注不了。** 调用方法先留着（以后可能恢复），但暂时不要靠它关注：关注引导改成指向胶囊里的「···」（更多），提示用户在那里点关注；胶囊矩形从 `getWindowInfo` 的 `menuButtons.capsule` 拿，「···」是胶囊左半。`getFollowStatus` 能不能用没单独核对，查不到按「不知道」处理，不要因此把关注引导当成已关注收掉。关注奖励只在查到 `follow_status === 1` 后发。
+> **2026-12-10 用户确认（以此为准）：拉起分享面板（`share({ type: 'card' })`，9.53+）里可以关注；`getFollowStatus` 能查到状态，但关注后要退出小工具再进来才会变。** 所以：关注按钮改为拉分享面板，界面写明「关注后退出游戏重进解锁 / 领取」；奖励（含关注才有的福利）只在启动时查到 `follow_status === 1` 后发，查不到（-1）不发；关注后「立刻」兑现的设计（如关注复活）做不了，去掉。
+>
+> 分享面板从屏幕下方升起，拉起关注时在**上半屏**放一张说明卡（「关注后重启游戏才能检测到状态」，配一句真诚的致谢、作者头像、往下指的箭头），面板关掉后收起再 toast 一次；不挡点击。只在为关注拉面板时显示，普通分享不显示。
+>
+> 点赞、收藏这类拿不到回调的互动可以发奖励，玩家自报确认；互动奖励只给查到已关注的玩家（签到本身就在关注门槛后面）。按奖励是不是一次性的分两种（2026-12-11 用户定）：
+> - **一次性的**（解锁一辆车、一个皮肤）：用 `interactionOpenApi` 拉起评论区（`post_comment`，草稿可空），笔记的点赞、收藏就在那页底栏。调用会关掉小工具，玩家回来多半是从笔记里的小工具组件重新打开，不会带快照，所以**调用前先在存档里记一笔「去点赞了」并等写完**，下次启动读到就让「我点过了」可点。去的是打开小工具的那篇笔记，可能是别人的分享笔记，照样算；`routed` 为 false（没有笔记可去）时退回下一种。
+> - **每天要点不同帖子的**（签到）：引导去 ··· → 作者主页，离开页面 ≥3 秒回来后自报确认（容器不触发切后台时 30 秒后放开）。
+> 发笔记有成功回调，发笔记复活这类可以不看关注。
+>
+> 【改 2026-12-11：关注主推拉分享面板，见本节开头；指胶囊「···」只留作拉不起面板的老客户端的备选】
+> ~~**2026-12-06 用户实测：`followAuthor` 直接拉起已经关注不了。** 调用方法先留着（以后可能恢复），但暂时不要靠它关注：关注引导改成指向胶囊里的「···」（更多），提示用户在那里点关注；胶囊矩形从 `getWindowInfo` 的 `menuButtons.capsule` 拿，「···」是胶囊左半。`getFollowStatus` 能不能用没单独核对，查不到按「不知道」处理，不要因此把关注引导当成已关注收掉。关注奖励只在查到 `follow_status === 1` 后发。~~
 
 2026-11-25 起从在线文档删除；12-04 版文档顶部另发通知，要求 11-30 24:00 前移除关注弹窗调用、称接口届时下线，并说明容器「更多」（···）里已有常驻关注入口（已关注时显示「已关注」）。但平台于 2026-12-02 向用户确认：**内测用户继续保留**。在线文档里写下线不代表我们不能用；以本节为准，运行时仍按方法存在 + 版本判断，失败时降级。容器「更多」（···）里另有常驻关注入口。
 

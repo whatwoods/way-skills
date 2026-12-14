@@ -15,10 +15,10 @@
 //   t.tap(x, y)            点一下（CSS 像素）
 //   t.shot(name)           截一张 PNG 到 out
 //   t.reload(storage)      重开页面；storage 是先写进 localStorage 的 { key: value }
-import { createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -36,10 +36,18 @@ const H = Number(flag('--h', 844));
 const DPR = Number(flag('--dpr', 2));
 const HOOK = flag('--hook', '__game');
 const QUERY = flag('--query', '');
-const CHROME = flag('--chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
+// 默认用独立的 chrome-headless-shell：用系统 Chrome 跑无头，会导致桌面上点不开 Chrome
+function headlessShell() {
+  const root = join(homedir(), '.cache/puppeteer/chrome-headless-shell');
+  const versions = existsSync(root) ? readdirSync(root).sort((a, b) => b.localeCompare(a, 'en', { numeric: true })) : [];
+  return versions.map((v) => join(root, v, 'chrome-headless-shell-mac-arm64/chrome-headless-shell')).find((p) => existsSync(p));
+}
+const CHROME = flag('--chrome', headlessShell());
 const dist = resolve(flag('--dist', 'dist'));
 let url = flag('--url', '');
 if (!args[0]) { console.error('usage: peek.mjs scenario.mjs [--dist dir | --url URL] [--out dir] [--hook __game]'); process.exit(1); }
+
+if (!CHROME) { console.error('没找到 chrome-headless-shell，先装：pnpm dlx @puppeteer/browsers install chrome-headless-shell@stable --path ~/.cache/puppeteer'); process.exit(1); }
 
 // 依赖从项目里找，不从 skill 目录找
 const puppeteer = createRequire(join(process.cwd(), 'package.json'))('puppeteer-core');

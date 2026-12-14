@@ -1,19 +1,21 @@
 /* 作者页：账号介绍 + 关注提示 + 按分类分区的封面墙 + 许愿按钮。
  * 由 way-game-devkit 的 sync-author-page.mjs 复制进项目，不要在项目里改；改 devkit 里的源再同步。
- * 只用 DOM，不直接调用平台 API：胶囊位置、关注和许愿动作由游戏传入。ES2017 / Chrome 61 基线。
+ * 只用 DOM，不直接调用平台 API：关注、许愿动作和胶囊位置由游戏传入。ES2017 / Chrome 61 基线。
+ * 关注主推 follow（小红书里 run 拉起分享面板）；拉不起面板的旧版本才不传 follow、传 anchor，画箭头指胶囊「···」。
  *
  * AuthorPage.open({
  *   base: 'vendor/author-page/',  // 本目录在包里的路径，默认同上
  *   appId: '…',                   // 当前游戏的 appId，列表里排除自己
- *   anchor: { left, top, right, bottom } | null,  // 宿主「更多」按钮或胶囊矩形（CSS px），有就画箭头
+ *   anchor: { left, top, right, bottom } | null,  // 胶囊「···」矩形（CSS px）；只在没传 follow 时画箭头，备选
  *   top: 0,                       // 宿主按钮下沿（CSS px）；不传则用安全区
- *   wish: function () {}          // 点「许愿新游戏」时调用，返回 Promise；不传则不显示按钮
+ *   wide: false,                  // 横屏排法：左栏头部和按钮、右边作品墙（横屏游戏传 true；整页转 90 度的游戏还要自己给 .ap-list 接拖动滚动）
+ *   wish: function () {}          // 点「许愿新游戏」时调用，返回 Promise；默认要接（小红书拉评论区带草稿「想玩的新游戏：」），平台没有评论区才不传
  *   open: function (work) {}      // 点作品卡片时调用（work 是 works.json 的一项），返回 Promise；
  *                                 // resolve(false) 表示当前端跳不了，卡片全部退回只能看；不传则卡片不可点
- *   follow: {                     // 接了关注接口才传；不传则只显示 followHint 文字
+ *   follow: {                     // 能拉起关注（分享面板）就传；不传则显示 followHint 文字（配 anchor 画箭头）
  *     status: function () {},     // 返回 Promise<-1|0|1|2>（未知 / 未关注 / 已关注 / 作者本人）
- *     run: function () {},        // 拉起关注，返回 Promise<boolean>（是否已关注）
- *     note: '关注解锁…'           // 未关注时名字下面的一行，可省
+ *     run: function () {},        // 拉起分享面板，返回 Promise<boolean>（是否已关注；小红书要重进才知道，返回 false）
+ *     note: '…'                   // 未关注时按钮下面的一行；只在关注真有奖励、且这里说得清时写，默认不写
  *   },
  *   onClose: function () {}
  * });
@@ -99,7 +101,7 @@
     if (current) close();
     var base = options.base === undefined ? 'vendor/author-page/' : options.base;
 
-    var overlay = el('div', 'ap-root');
+    var overlay = el('div', options.wide ? 'ap-root ap-wide' : 'ap-root');
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-label', data.name);
@@ -192,13 +194,13 @@
     actions.appendChild(back);
     panel.appendChild(actions);
 
-    var anchor = options.anchor;
+    var anchor = follow ? null : options.anchor; // 有关注按钮就不再指胶囊，免得两套引导
     if (anchor && anchor.right > anchor.left && anchor.bottom > anchor.top) {
       // 箭头放在宿主按钮正下方，指向它；提示文字跟在箭头下面。
       var arrow = el('div', 'ap-arrow');
       arrow.style.top = (anchor.bottom + 4) + 'px';
       arrow.style.left = Math.round((anchor.left + anchor.right) / 2) + 'px';
-      var hint = options.hint || (follow ? '' : data.followHint);
+      var hint = options.hint || data.followHint;
       if (hint) arrow.appendChild(el('span', 'ap-arrow-text', hint));
       overlay.appendChild(arrow);
       overlay.classList.add('ap-has-arrow');

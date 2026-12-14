@@ -8,7 +8,7 @@ type MiniTool = Record<string, (o?: unknown) => Promise<any>>;
 type Rect = { left: number; top: number; right: number; bottom: number; width: number; height: number };
 
 // 比较值：9.50.0 → 9500
-const MIN = { windowInfo: 9490, vibrate: 9500, reward: 9533, keepOn: 9550 };
+const MIN = { windowInfo: 9490, vibrate: 9500, follow: 9510, share: 9530, reward: 9533, keepOn: 9550 };
 /** 这一版在创服平台开了赞赏才设 true；没开而入口露出来，点了会失败 */
 const REWARD_ON = false;
 /** 量不到宿主按钮时顶部留的高度 */
@@ -47,6 +47,7 @@ export function createXhs(): Platform {
       version = await clientVersion();
       onUnsaved(() => p.onUnsaved());
       p.social.canReward = REWARD_ON && can('rewardAuthor', MIN.reward);
+      p.social.canFollow = can('share', MIN.share);
       await measure();
       // 启动时按钮可能还没布局完，窗口变化后再量
       window.addEventListener('resize', () => void measure());
@@ -68,6 +69,13 @@ export function createXhs(): Platform {
       share: () => Promise.resolve(false),
       // 老客户端会吞掉调用、promise 不落定，所以入口只在 canReward 为真时出现
       reward: () => (p.social.canReward ? call('rewardAuthor').then(() => true, () => true) : Promise.resolve(false)),
+      // 关注（2026-12-10）：followAuthor 拉起来关注不了，改拉分享面板，面板里能关注。状态要退出重进才变，
+      // 所以奖励只在启动时查到 1 后发；拉面板时配 follow-card 说明卡（「关注后重进游戏」），旧客户端才退回指胶囊「···」。
+      canFollow: false,
+      followStatus: () => (can('getFollowStatus', MIN.follow)
+        ? call('getFollowStatus').then((r) => { const s = r && r.follow_status; return s === 0 || s === 1 || s === 2 ? s : -1; }, () => -1 as const)
+        : Promise.resolve(-1 as const)),
+      follow: () => (p.social.canFollow ? call('share', { type: 'card' }).then(() => {}, () => {}) : Promise.resolve()),
     },
   };
   return p;

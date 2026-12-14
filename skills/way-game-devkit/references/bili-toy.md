@@ -27,6 +27,28 @@
 
 没有广告、震动、常亮接口。
 
+## 作者身份与视频互动
+
+2026-12-12 B 站 iOS 真机样例。作者打开自己的 Toy 时，两个接口都正常返回。
+
+```js
+// getAuthorRelation()
+({ status: 'ok', data: { isFollowing: false, isAuthor: true, isOldFan: false, hasFanMedal: false, isCharging: false } })
+// getVideoUserActions() 中对应视频的一项
+({ status: 'ok', liked: false, coinCount: 0, favorited: false })
+```
+
+- 先检查成功响应中的 `data.isAuthor === true`。作者免关注时，即使 `isFollowing === false` 也隐藏关注入口并放行。保留 SDK 的 `viewer_is_author`（307091）处理。普通查询失败不能证明作者身份。
+- 按目标视频匹配 `items`，检查响应和单项状态。投币看数字 `coinCount > 0`，零表示未投，缺失按未知处理。作者是否免三连由游戏决定。付费资格单独查询。
+- 回归测试覆盖上面的作者样例、普通未关注用户、已关注用户和旧存档。检查异步查询完成后的实际入口。若用 `Object.assign` 合并平台对象，动态身份用方法读取，避免复制 getter 的初始值。
+
+## 真机诊断与安全区
+
+- 2026-12-12 iOS 真机样例可用于回归测试。横屏沉浸模式下，视口为 874 × 402，设备像素比为 3，`safeArea` 为上 54、右 0、下 0、左 62。这个样例的避让值直接对应 CSS 像素。按容器返回的四边分别处理，别把左右强制对称，也别按机型写死。横屏成功后检查实际视口和容器变化，避免重复旋转。
+- 分享诊断截图时只展示必要字段。B 站 App 的 UA 可能带设备和会话标识，可提取 `BiliApp/` 后的版本标记，缺失时省略。启动链接只展示业务参数是否存在及解析结果。避免输出完整 UA、URL、referrer 或约战原文。平台水印仍可能显示昵称和 UID，公开贴图前检查。
+- 将 SDK 能力、查询结果、游戏最终判定分开记录。充电诊断可列出 `getChargeUnlock`、`openChargePanel`、`onChargeUnlockChange` 的支持情况。只有查询成功且满足指定档位才计入充电资格，不能从粉丝字段 `isCharging` 或接口可用性推断。诊断页不要主动弹出充电面板。
+- `getAuthorRelation` 的 `data.isOldFan`、`hasFanMedal` 和 `isCharging` 是独立字段。作者样例里三项均为 false，不能据此否定作者身份。测试时区分明确的 false、字段缺失和查询失败。
+
 ## 调用节奏
 
 云存储、共享存档、排行榜、输入检测都按 Toy 共享一份调用额度，超限 reject `{type: 'http_error', code: 307044}`。自测不会触发，玩家一多才爆：

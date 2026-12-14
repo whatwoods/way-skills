@@ -43,6 +43,12 @@ export interface Social {
   share(opts: { title: string; text?: string; canvas?: HTMLCanvasElement }): Promise<boolean>;
   /** 赞赏作者（目前只有小红书） */
   reward(): Promise<boolean>;
+  /** 关注作者（目前只有小红书）。没有这三项的平台界面上不出关注入口 */
+  canFollow?: boolean;
+  /** 启动时查一次：1 已关注、2 作者本人、0 未关注、-1 查不到（-1 不能当已关注） */
+  followStatus?(): Promise<-1 | 0 | 1 | 2>;
+  /** 拉起关注，面板关掉后 resolve。小红书是分享面板，关注后要重进游戏才查得到，所以拿不到结果 */
+  follow?(): Promise<void>;
 }
 
 export interface Rank {

@@ -3,7 +3,7 @@
 ## 做法
 
 - 底图用程序的真实画面，按封面比例单独拍或渲染，别从视频里截。
-- 排版交给 GPT Image（`codex exec --skip-git-repo-check -s workspace-write -C <dir> -i <图>... < 任务书.md`），不用代码排字：代码排的字容易像 PPT。
+- 排版交给 GPT Image（`codex exec --skip-git-repo-check -s danger-full-access -C <dir> -i <图>... < 任务书.md`），不用代码排字：代码排的字容易像 PPT。
 - 每个方向并行抽 3 张再挑；任务书里把输出文件名写死，变体只换编号。
 - 用户挑之前，自己先逐张放大核对文字，把有错字和构图坏掉的筛掉。
 
