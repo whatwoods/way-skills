@@ -2,7 +2,7 @@
 // 接口契约以 way-minitool-zip-builder 的 js-api.md 和在线文档为准；这里只收已在多个项目里跑过的写法。
 // 存图、发笔记、排行榜参数多且常变，按 js-api.md 现写，写好后把对应的 can* 打开。
 import type { Mutable, Platform } from './types';
-import { atLeast, clientVersion, flushStore, getItem, initStore, onUnsaved, setItem, storeMode } from './xhs-store.js';
+import { atLeast, clientVersion, flushStore, getItem, initStore, onUnsaved, setItem, storeMode, unreadKeys, type Ahead } from './xhs-store.js';
 
 type MiniTool = Record<string, (o?: unknown) => Promise<any>>;
 type Rect = { left: number; top: number; right: number; bottom: number; width: number; height: number };
@@ -11,6 +11,8 @@ type Rect = { left: number; top: number; right: number; bottom: number; width: n
 const MIN = { windowInfo: 9490, vibrate: 9500, follow: 9510, share: 9530, reward: 9533, keepOn: 9550 };
 /** 这一版在创服平台开了赞赏才设 true；没开而入口露出来，点了会失败 */
 const REWARD_ON = false;
+/** 存档读不出时玩出的临时进度，比原档靠前才返回 true。按本作只增不减的进度写；不填就原档优先 */
+const AHEAD: Ahead | undefined = undefined;
 /** 量不到宿主按钮时顶部留的高度 */
 const FALLBACK_TOP = 96;
 
@@ -37,13 +39,15 @@ export function createXhs(): Platform {
   const p: Mutable<Platform> = {
     target: 'xhs',
     readFailed: false,
+    tempSave: false,
     topInset: FALLBACK_TOP,
     capsule: null,
     rank: null,
     ads: null, // 小工具没有广告
     async init() {
-      await initStore();
+      await initStore({ ahead: AHEAD });
       p.readFailed = storeMode() === 'memory';
+      p.tempSave = unreadKeys().length > 0;
       version = await clientVersion();
       onUnsaved(() => p.onUnsaved());
       p.social.canReward = REWARD_ON && can('rewardAuthor', MIN.reward);

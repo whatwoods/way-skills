@@ -11,7 +11,7 @@
 | `types.ts` | `Platform`、`Social`、`Rank`、`Ads` 接口 | 合并自 moebius-voyage 和 pack-battle |
 | `index.ts` | 按构建期常量 `__TARGET__` 选实现 | 每个实现只导出工厂函数、顶层无副作用，没选中的不进产物（esbuild 已验证） |
 | `web.ts` | 普通网页：开发和自测用 | 可直接用 |
-| `xhs.ts` + `xhs-store.js`（带 `.d.ts`） | 小红书：存档、震动、常亮、宿主按钮避让、赞赏 | 存档模块是碎石拉力的原件，已上线；存图、发笔记、排行榜留空，按 way-minitool-zip-builder 的 `js-api.md` 现写 |
+| `xhs.ts` + `xhs-store.js`（带 `.d.ts`） | 小红书：存档、震动、常亮、宿主按钮避让、赞赏 | 存图、发笔记、排行榜留空，按 way-minitool-zip-builder 的 `js-api.md` 现写 |
 | `tap.ts` | TapTap H5：广告、排行榜、分享、震动、胶囊避让 | 写法出自 pack-battle，已过审；合成一个文件后还没在真机跑过 |
 | `bili.ts` | B站 Toy：云存档（分块、本地镜像）、排行榜、分享、存图、安全区 | 2026-12-03 按官方 SDK 文档新写，只用模拟的 `window.toy` 跑通过，见 [bili-toy.md](bili-toy.md) |
 
@@ -20,6 +20,12 @@
 给实现加东西时保持「顶层不做事」：不在文件顶层读 `window.xhs`、`window.tap` 或调用任何函数，全部放进工厂函数里。不用 `globalThis`（Chrome 71 才有，小红书基线是 61）。
 
 用不到的能力连接口字段一起删。界面按 `can*` 和 `ads` / `rank` 是否为 null 决定入口出不出现，不要让玩家点到一个没反应的按钮。
+
+## 小红书存档
+
+- 把 `xhs-store.js` 的 `PREFIX` 改成项目实际用的存档键前缀。已有项目保持原前缀，否则读不到旧档。
+- 单个键读取失败时，`tempSave` 为真，照常调用 `save`，不要清空原档。其他键仍可正常保存。整个存储不可用时，`readFailed` 为真，提示玩家本次进度只在内存里。
+- 重进时如果原档与临时档都可读，默认保留原档。若有只增不减的进度指标，在 `xhs.ts` 设置 `AHEAD(key, temp, main)`，仅当临时进度更靠前时返回 `true`。用 `lostItem(key)` 取回落选的内容。
 
 ## 构建期切换
 

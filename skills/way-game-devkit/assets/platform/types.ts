@@ -11,8 +11,10 @@ export interface Platform {
   // ---- 存档：读是同步的（init 时全量读进内存），写在后台排队 ----
   /** null 是没有存档 */
   load(key: string): string | null;
-  /** 读档没成功（读不到、超时）：这一场只放内存、不写回，免得盖掉原来的存档 */
+  /** 存储整个用不了：这一场只放内存、不写回，免得盖掉原来的存档 */
   readonly readFailed: boolean;
+  /** 有存档没读出来，这一场照常 save（自动写进临时键）。界面说一句「存档暂时没读出来，原来的进度还在，重进再试」 */
+  readonly tempSave?: boolean;
   save(key: string, value: string): void;
   /** 这次没存上：界面给一句轻提示 */
   onUnsaved: () => void;
