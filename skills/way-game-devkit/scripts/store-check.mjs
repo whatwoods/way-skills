@@ -2,11 +2,10 @@
 // 小红书存档模块的故障测试：在模拟容器里让读写报错、没回执、迟到落盘，看继续玩、重进后能不能读回新进度。
 //   node store-check.mjs [xhs-store.js 路径] [--rounds 300] [--seed 1]
 // 默认测 devkit 的模板；传项目里的副本路径就测那一份（前缀自动读）。有失败退出码非 0。
-// 时间按 1/100 走，所以模块里几秒的超时只要几十毫秒。模拟容器不能代替真机。
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+// 时间是虚拟的，几百局几秒跑完，同一个种子每次结果一样。模拟容器不能代替真机。
+import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 const args = process.argv.slice(2);
 const opt = (name, def) => {
@@ -22,16 +21,28 @@ if (!PREFIX) throw new Error('没找到 PREFIX：' + file);
 const SAVE = PREFIX + 'save';
 const SIDE = PREFIX + 'side';
 
-const dir = mkdtempSync(join(tmpdir(), 'store-check-'));
-const copy = join(dir, 'store.mjs');
-writeFileSync(copy, source);
+// 每次「重进」都要一份全新的模块状态：把 export 去掉包成函数，免得反复读盘。
+const names = [...source.matchAll(/^export (?:async )?(?:function|const) (\w+)/gm)].map((m) => m[1]);
+const instantiate = new Function(source.replace(/^export /gm, '') + `\nreturn { ${names.join(', ')} };`);
 
-const SPEED = 100;
-const realTimeout = globalThis.setTimeout;
-const t0 = performance.now();
-globalThis.setTimeout = (fn, ms = 0, ...a) => realTimeout(fn, ms / SPEED, ...a);
-Object.defineProperty(globalThis, 'performance', { value: { now: () => (realNow() - t0) * SPEED + 1e6 }, configurable: true });
-function realNow() { return Number(process.hrtime.bigint()) / 1e6; }
+// 虚拟时钟：没有别的事可做时直接跳到下一个定时器，结果不受机器快慢影响。
+let clock = 1e6;
+let order = 0;
+const timers = new Map();
+globalThis.setTimeout = (fn, ms = 0) => { timers.set(++order, { at: clock + Math.max(0, ms), fn }); return order; };
+globalThis.clearTimeout = (id) => { timers.delete(id); };
+Object.defineProperty(globalThis, 'performance', { value: { now: () => clock }, configurable: true });
+(function pump() {
+  let next = 0;
+  timers.forEach((t, id) => { if (!next || t.at < timers.get(next).at) next = id; });
+  if (next) {
+    const { at, fn } = timers.get(next);
+    timers.delete(next);
+    clock = at;
+    fn();
+  }
+  queueMicrotask(() => process.nextTick(pump)); // 等微任务全部跑完再走下一步；不回事件循环，机器忙时也快
+})();
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // fault(op, key, data) 返回 undefined 正常 | 'error' 报错 | 'hang' 没回执也没写 | 毫秒数 迟到这么久才落盘和回执
@@ -69,10 +80,9 @@ function createHost(disk, local = {}) {
   return host;
 }
 
-let loads = 0;
 async function open(host, options) {
-  const s = await import(pathToFileURL(copy).href + '?' + loads++);
-  globalThis.window = host.window; // initStore 一开始就取走，所以随机局可以并行
+  const s = instantiate();
+  globalThis.window = host.window;
   globalThis.localStorage = host.localStorage;
   const game = { s, told: 0 };
   s.onUnsaved(() => { game.told++; });
@@ -256,6 +266,24 @@ await test('临时进度更靠前：接回主档，换下的原档能找回', as
   eq('原档能找回', num(g3.s.lostItem(SAVE)), 100);
 });
 
+await test('原档和临时键都读不出：两份都不动，并提示', async (eq) => {
+  const h = createHost(fresh({ [PREFIX + '~temp.' + SAVE]: save(150) }));
+  h.fault = (op, key) => (op === 'get' && key !== SIDE ? 'error' : undefined);
+  const g = await open(h, { ahead });
+  g.s.setItem(SAVE, save(1));
+  await wait(1000);
+  eq('提示', g.told, 1);
+  eq('恢复后', num((await reopen(h, { ahead })).s.getItem(SAVE)), 150);
+});
+
+await test('临时进度接回主档时写失败：临时键不清，下次再接', async (eq) => {
+  const h = createHost(fresh({ [PREFIX + '~temp.' + SAVE]: save(150) }));
+  h.fault = (op, key) => (op === 'set' && key === SAVE ? 'error' : undefined);
+  await open(h, { ahead });
+  await wait(3000);
+  eq('恢复后', num((await reopen(h, { ahead })).s.getItem(SAVE)), 150);
+});
+
 await test('没给比较规则：原档优先，临时进度能找回', async (eq) => {
   const h = createHost(fresh());
   h.fault = (op, key) => (op === 'get' && key === SAVE ? 'error' : undefined);
@@ -341,13 +369,13 @@ async function chaos(seed) {
 
 await test(`随机故障 ${rounds} 局`, async (eq) => {
   const bad = [];
-  for (let s = firstSeed; s < firstSeed + rounds && bad.length < 5; s += 50) {
-    const batch = Array.from({ length: Math.min(50, firstSeed + rounds - s) }, (_, i) => chaos(s + i));
-    bad.push(...(await Promise.all(batch)).filter(Boolean));
+  for (let s = firstSeed; s < firstSeed + rounds && bad.length < 5; s++) {
+    timers.clear(); // 上一局留下的补写定时器
+    const r = await chaos(s);
+    if (r) bad.push(r);
   }
   eq('出事的局', bad.join('；'), '');
 });
 
-rmSync(dir, { recursive: true, force: true });
 console.log(failed ? `${failed} 项没过` : '全过');
 process.exit(failed ? 1 : 0);

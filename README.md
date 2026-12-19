@@ -6,7 +6,7 @@
 
 | 要做的事 | 技能 | 用途 |
 | --- | --- | --- |
-| 判断玩法值不值得做 | [way-game-design](skills/way-game-design/SKILL.md) | 定核心循环、操作、关卡和验收标准，写出 `docs/GDD.md` |
+| 判断玩法值不值得做 | [way-game-design](skills/way-game-design/SKILL.md) | 写出 `docs/GDD.md`，用规则模拟和真人试玩验证玩法 |
 | 选技术方案 | [way-game-stack](skills/way-game-stack/SKILL.md) | 按目标平台选渲染、构建工具和第三方库 |
 | 搭建小游戏工程 | [way-game-devkit](skills/way-game-devkit/SKILL.md) | 接入平台能力、存档和作者页，处理音频、截图与出包 |
 | 打包小红书小工具 | [way-minitool-zip-builder](skills/way-minitool-zip-builder/SKILL.md) | 检查离线资源、容器限制和宿主按钮避让，生成 ZIP |
@@ -44,7 +44,13 @@ cd way-skills
 node skills/way-game-devkit/scripts/sync-author-page.mjs --refresh
 ```
 
-**验证小红书存档**。从仓库根目录运行以下命令，模拟读写失败、超时和重进游戏。默认检查模板，也可以在命令末尾追加项目里的 `xhs-store.js` 路径。接入时按[平台适配说明](skills/way-game-devkit/references/platform-layer.md)设置存档前缀和进度比较规则，发布前再做真机验证。
+**制作循环音乐**。安装 FFmpeg 和 `bc` 后，以下命令从第 26 秒开始截取 60 秒，输出立体声 MP3。播放时使用脚本打印的循环点。
+
+```bash
+sh skills/way-game-devkit/scripts/loop-audio.sh source.m4a loop.mp3 26 60 128k 44100 2
+```
+
+**验证小红书存档**。从仓库根目录运行以下命令，模拟读写失败、超时和重进游戏。多设备接续和版本迁移另见[长期存档指南](skills/way-game-devkit/references/long-run-save.md)。默认检查模板，也可以在命令末尾追加项目里的 `xhs-store.js` 路径。接入时按[平台适配说明](skills/way-game-devkit/references/platform-layer.md)设置存档前缀和进度比较规则，发布前再做真机验证。
 
 ```bash
 node skills/way-game-devkit/scripts/store-check.mjs

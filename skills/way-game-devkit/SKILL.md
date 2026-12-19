@@ -29,8 +29,9 @@ description: >-
 | --- | --- | --- |
 | `scripts/pack-xhs.mjs` | 小红书出包：查违禁能力、文件类型、Base64 上限、`index.html` 内联脚本，调 way-minitool-zip-builder 的审计，写 `mini_tool.json`，打 zip，再审计 | `node <devkit>/scripts/pack-xhs.mjs --dist dist --zip release/名.zip [--high true] [--ban '名=正则']` |
 | `scripts/embed-audio.mjs` | 音频文件 → 按需加载的 base64 脚本（老项目用；12-04 起小红书包可直接放音频文件），超 1 MiB 报错 | `node <devkit>/scripts/embed-audio.mjs src/music dist/assets/music` |
-| `scripts/loop-audio.sh` | 从一首歌切出无缝循环的低码率 MP3，打印循环点 | `sh <devkit>/scripts/loop-audio.sh 源.m4a out.mp3 26 60 [32k]` |
+| `scripts/loop-audio.sh` | 从一首歌切出无缝循环的 MP3，打印循环点 | `sh <devkit>/scripts/loop-audio.sh 源.m4a out.mp3 26 60 [32k] [22050] [1]` |
 | `scripts/peek.mjs` | 在虚拟时钟上按脚本走帧、点击、截图；页面报错则退出码非 0 | 在项目目录：`node <devkit>/scripts/peek.mjs 场景.mjs --dist dist-debug --query 'debug=1&seed=7&save=0'`；截没有调试接口的平台产物加 `--hook none` |
+| `scripts/store-check.mjs` | 小红书存档模块的故障测试：读写报错、没回执、迟到落盘、随机故障 | `node <devkit>/scripts/store-check.mjs [项目里的 xhs-store.js] [--rounds 300] [--seed 1]` |
 | `scripts/vclock.js` | `peek.mjs` 注入的虚拟时钟；逐帧录视频时也用它（见 code-video-studio） | — |
 | `scripts/sync-author-page.mjs` | 作者页：`--refresh` 用 redapp list 更新已发布作品和图标，`--to` 把组件、图片和 `author-data.js` 复制进项目，`--status` 列出各项目副本是否过期，`--check` 是出包前的检查 | 在项目目录：`node <devkit>/scripts/sync-author-page.mjs --refresh --to vendor/author-page` |
 
@@ -57,7 +58,7 @@ description: >-
 ## 音频
 
 - 音效优先用 Web Audio 实时合成，不占包体。
-- 音乐先用 `loop-audio.sh` 切成循环段，单声道 32–64 kbps，控制包体。
+- 音乐先用 `loop-audio.sh` 切成循环段。包体宽裕用立体声 128k 44.1 kHz，10 MiB 包吃紧才用单声道 32–64k；解码后的 PCM 和码率无关（立体声 2 分钟约 45 MB），只留正在播的一首。
 - 小红书：12-04 版文档起包里可以直接放 mp3 / m4a / aac / wav / mp4，用 `<audio src="./assets/xx.mp3">` 播，或 `fetch` 包内路径后 `decodeAudioData`（12-05 双端实测都通，送审未验证）。新项目不再用 `embed-audio.mjs`，它只留给还没迁移的老项目；1 MiB 上限也只是 base64 方案的限制。
 - Yoola：没有 `AudioContext`，只能用 `KwaiMedia.Audio` 播 wav / mp3 文件，合成音效要离线渲染成文件。
 - 所以音频模块要经适配层切换，不要在玩法代码里直接碰 `AudioContext`。
@@ -69,6 +70,7 @@ description: >-
 | [conventions.md](references/conventions.md) | 新建工程、搭骨架、写存档或调试接口时 |
 | [platform-layer.md](references/platform-layer.md) | 写或改 `src/platform/`、新增一个发布平台时 |
 | [bili-toy.md](references/bili-toy.md) | 发 B站 Toy、写 `bili.ts` 或直接调 `window.toy`（付费、共享存档、三连解锁）时 |
+| [long-run-save.md](references/long-run-save.md) | 长期运营、多设备接续、给上线游戏加要存的新系统、换存档格式时；单局游戏不用读 |
 
 ## 维护
 

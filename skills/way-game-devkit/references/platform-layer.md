@@ -40,8 +40,8 @@
 | 全局对象 | `window.xhs.miniTool` | `tap`（宿主注入） | `Kwai*`、`AIGCUtils` | `tt.*`、OpenAPI SDK | `window.toy`（自己引 `toy-sdk.js`） |
 | 存档 | 容器 Storage（9.46+），不能退回 localStorage | localStorage | `kwai-storage` 模块 | 服务端数据库或 `tt` 存储 | 云存储（要登录，value ≤ 1 KB、≤ 128 key）+ localStorage 镜像 |
 | 震动 | `vibrateShort({type})` 9.50+ | `tap.vibrateShort({type})` | `KwaiDevice.vibrateShort(type)` | `tt.vibrateShort`（先 `canIUse`） | 无接口，`navigator.vibrate` |
-| 顶部避让 | `getWindowInfo().menuButtons` | `tap.getMenuButtonBoundingClientRect()`；`env(safe-area-inset-top)` 为 0 | `AIGCUtils.Layout.safeTop` | 卡面有固定版式 | App 内 `getContainerState().safeArea`（含胶囊）；网页端为 0 |
-| 广告 | 无 | 激励视频、插屏 | 激励视频 | 无 | 无；有充电解锁（白名单） |
+| 顶部避让 | `getWindowInfo().menuButtons` | `tap.getMenuButtonBoundingClientRect()`；`env(safe-area-inset-top)` 为 0 | `AIGCUtils.Layout.safeTop` | 卡面有固定版式 | App 内 `getContainerState().safeArea`（横屏沉浸时只给右上角元素留出顶部空间）；网页端为 0 |
+| 广告 | 无 | 激励视频、插屏 | 激励视频 | 无 | 无；有充电解锁 |
 | 排行榜 | 内测，自己画榜 | 平台榜单页 | — | — | 5 个榜位，日/周/月/总榜，自己画 |
 | 分享 | 存图、发笔记、分享卡片 | 分享面板（要模板 ID） | 转发分享 | 平台自带 | App 内分享链接 / 图片、存相册；两端都能生成二维码 |
 | 赞赏 | 内测，要在创服平台开开关 | 无 | 无 | 无 | 无 |

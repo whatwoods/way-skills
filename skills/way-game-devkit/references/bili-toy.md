@@ -1,12 +1,14 @@
 # B站 Toy：接入要点
 
-出处：官方《Toy JS SDK 能力清单》（2026-11-17 版，用户提供）和 `toy` skill。发布、预检、视频绑定、通知全按 `toy` skill 走，这里只记写代码要知道的。SDK 有变化以开发者后台的文档为准，回来改这里。
+出处：官方 SDK 文档 `bilibili.com/toy/publish/sdk`（2026-12-16 核过，要登录）和 `toy` skill。发布、预检、视频绑定、通知全按 `toy` skill 走，这里只记写代码要知道的。SDK 有变化以开发者后台的文档为准，回来改这里。
 
 ## 运行环境
 
 - 作品是普通网页，地址 `bilibili.com/toy/<slug>/index.html`，内容放在一个跨域 iframe 里（`bilibilitoy.com`，带 sandbox）。B站 App 和网页端都能打开，能力不一样，**先 `toy.isSupport(名)` 再调**。
 - 资源全用相对路径，路由用 hash。入口 `index.html` 解压后 ≤ 1 MB（超了预览都过不了）；整包上限因账号而异。
 - SDK：`<head>` 里同步引入 `//s1.hdslb.com/bfs/seed/toy/app/sdk/toy-sdk.js`，全局 `window.toy`，方法都返回 Promise（三个 `on*` 同步返回取消函数）。starter 的 `build.mjs` 只在 bili 产物里注入它。
+- 站外链接、外部 iframe、直写的 `bilibili://` 都被拦（2026-12-16 起，已上线的也算）；跳站内一律 `toy.navigate({type, id})`。
+- 2026-12-14 起新发或更新的 Toy 用新版详情页，页面按钮会压在作品上方：按 `getContainerState().safeArea` 避让，更新前真机看一眼顶部。**横屏沉浸时按钮只在右上角**（没有状态栏）：`safeArea.top` 只给贴右上角的元素（如一个 `--host-tr` 变量），左上和居中的界面不下移；整页按 top 往下推是错的（2026-12-19 纽博格林真机）。
 - 🔬 沙箱没给 `allow-modals`，不要用 `alert` / `confirm`。❓ WASM、Worker、`fetch` 外域、音频文件都没有文档，按普通浏览器估，依赖前先发个私密 Toy 验证。
 
 ## 能力
@@ -15,15 +17,16 @@
 | --- | --- | --- | --- | --- |
 | 存档 | `get/set/removeCloudStorage` | ✅ | ✅ | 按「玩家 + Toy」；要登录，游客调用失败；单 Toy ≤ 128 个 key，key `[A-Za-z0-9_-]` ≤ 128 B、不能以 `__` 开头，value ≤ 1024 B |
 | 共享存档 | `get/set/removeSharedStorage(storageId, …)` | ✅ | ✅ | 多个作者的多个 Toy 读写同一份；`storageId` 在创作中心建；`toy shared-storage` 可查 |
-| 排行榜 | `submitScore({board, score})`、`getRankList`、`getMyRank` | ✅ | ✅ | 榜位 1–5；整数 ±16777215，只留最高分；周期 all / month / week / day；平台没有榜单页，自己画；上没上榜看 `ranked` |
-| 用户 | `getUserProfile` | ✅ | ✅ | 头像、昵称、本 Toy 内的 `toyOpenId`；首次要用户手势触发并弹确认框 |
+| 排行榜 | `submitScore({board, score})`、`getRankList`、`getRankInfo`（带 `total` 参与人数）、`getMyRank`、`clearScore({boards})`（清本人成绩） | ✅ | ✅ | 榜位 1–5；整数 ±16777215，只留最高分；周期 all / month / week / day；平台没有榜单页，自己画；上没上榜看 `ranked` |
+| 用户 | `getUserProfile` | ✅ | ✅ | 头像、昵称、`level`、本 Toy 内的 `toyOpenId`；首次要用户手势触发并弹确认框。自建后端验身份用 `getIdentityToken()` |
 | 作者与粉丝 | `getAuthorProfile`、`getAuthorRelation`、`getAuthorVideos`、`getAuthorVideoRange`、`getVideoUserActions` | ✅ | ✅ | 关注、老粉、粉丝勋章、包月充电；对作者视频的赞、币、藏（三连解锁）；不弹确认框 |
-| 付费 | `getChargeUnlock({minPrice})`、`openChargePanel`、`onChargeUnlockChange` | ✅ | ✅ | 要平台白名单；**单位是分，12 元传 1200**，6 元档解锁不了内容；只有 `status === 'ok'` 才读 `unlocked`，其余一律按未解锁；拉收银台要手势；付款回来别整页刷新 |
+| 付费 | `getChargeUnlock({minPrice})`、`openChargePanel`、`onChargeUnlockChange` | ✅ | ✅ | 不用白名单，6 元档也能解锁（2026-12-16 文档），预览态不可用；**单位是分，12 元传 1200**，`minPrice` 对着作者实际开的档位填；作者查自己恒为 `unlocked`，门槛要用别的号测；只有 `status === 'ok'` 才读 `unlocked`，其余一律按未解锁；拉收银台要手势；付款回来别整页刷新 |
+| 小站站友 | `getTribeeMembership({tribeeId})` | | | 返回 `status`：`member` / `not_member` / `anonymous` / `station_unavailable`；每 Toy 每天最多查 20 个小站；预览页不可用 |
 | 分享 | `share({path})`、`sharePicture`、`saveImageToAlbum`、`getQrCode` | ✅ | 只有 `getQrCode` | `path` 相对本 Toy 根，不能写完整 URL；存图 base64 ≤ 5 MB（建议 ≤ 2 MB）；网页端存图用 `<a download>` |
-| 容器 | `getContainerState`、`onContainerChange`、`setContainerMode` | ✅ | ❌ | `safeArea.top` 已含胶囊，顶部按它留白；横屏要同时开沉浸；`setContainerMode` 的 Promise 不代表生效 |
+| 容器 | `getContainerState`、`onContainerChange`、`setContainerMode` | ✅ | ❌ | `safeArea.top` 已含胶囊；竖屏整排留白，横屏沉浸只给右上角的元素留白；横屏要同时开沉浸；`setContainerMode` 的 Promise 不代表生效 |
 | 视频播放器 | `get/setPlayerState`、`onPlayerChange` | ✅ | ❌ | 控制所在视频页的播放器 |
 | 生命周期 | `onPageClose`、`closeBrowser` | ✅ | ❌ | 关闭通知不保证送达，不能当唯一存档时机 |
-| 其他 | `navigate`、`requestCamera` / `requestMicrophone` / `stopMedia`、`checkInputSafety`、`getAnnualReport` | ✅ | ✅ | 跳转和媒体要手势；玩家输入给别人看前要过 `checkInputSafety`，`unavailable` 不算通过；年报 2027-03-31 下线 |
+| 其他 | `navigate`、`requestCamera` / `requestMicrophone` / `stopMedia`、`checkInputSafety`、`getAnnualReport` | ✅ | ✅ | 跳转和媒体要手势；`navigate` 类型 `video`（BV）、`space`（UID）、`live`、`pgc`（ss/ep）、`article`、`dynamic`、`favorite`、`audio`、`cheese`（ss/ep）、`game`、`manga`、`shop`、`creative` 等，新类型先 `isSupport('navigate.<type>')`；方向和运动传感器已放行；玩家输入给别人看前要过 `checkInputSafety`，`unavailable` 不算通过；年报 2027-03-31 下线 |
 
 没有广告、震动、常亮接口。
 
